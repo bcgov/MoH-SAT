@@ -1,6 +1,9 @@
 name: Build Check
 on: [pull_request_target]
 
+permissions:
+ contents: read
+
 jobs:
   automatic-build-check:
     runs-on: ubuntu-latest
@@ -29,28 +32,28 @@ jobs:
       run: rm -f ./authfile
 
     - name: Deploy source dev-app-pre
-      run: sf project deploy start -d dev-app-pre --target-org PHCI -w 15 --ignore-conflicts
+      run: sf project deploy start -d dev-app-pre --target-org PHCI -w 15 
  
     - name: Deploy source force-app
-      run: sf project deploy start -d force-app --target-org PHCI -w 15 --ignore-conflicts
+      run: sf project deploy start -d force-app --target-org PHCI -w 15 
  
     - name: Deploy source default objects
-      run: sf project deploy start -d force-app/main/default/objects --target-org PHCI -w 15 --ignore-conflicts
+      run: sf project deploy start -d force-app/main/default/objects --target-org PHCI -w 15 
  
     - name: Deploy source default queues
-      run:  sf project deploy start -d force-app/main/default/queues --target-org PHCI -w 15 --ignore-conflicts
+      run:  sf project deploy start -d force-app/main/default/queues --target-org PHCI -w 15 
 
     - name: Deploy source default OmniStudio-Components 
-      run: sf project deploy start -d OmniStudio-Components --target-org PHCI -w 60 --ignore-conflicts
+      run: sf project deploy start -d OmniStudio-Components --target-org PHCI -w 60 
 
     - name: Re-Deploy OmniScripts in OmniStudio Folder
-      run: sf project deploy start -d OmniStudio-Components/main/default/omniScripts --target-org PHCI -w 60 --ignore-conflicts
+      run: sf project deploy start -d OmniStudio-Components/main/default/omniScripts --target-org PHCI -w 60 
 
     - name: Deploy source default dev-app-post
-      run: sf project deploy start -d dev-app-post --target-org PHCI -w 15 --ignore-conflicts
+      run: sf project deploy start -d dev-app-post --target-org PHCI -w 15 
 
     - name: Deploy documentGenerationSettings
-      run: sf project deploy start -d documentGenerationSettings --target-org PHCI -w 15 --ignore-conflicts
+      run: sf project deploy start -d documentGenerationSettings --target-org PHCI -w 15 
         
     - name: Run Apex test
       run: sf apex run test --target-org PHCI -w 15
