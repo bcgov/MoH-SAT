@@ -132,7 +132,9 @@ Date : 19/Dec/2024
         EDRD_EmpiWrapper.OutputWrapper patientOutputWrapper = new EDRD_EmpiWrapper.OutputWrapper();
         EDRD_EmpiWrapper.Patient patient = (EDRD_EmpiWrapper.Patient) JSON.deserialize(patientJSON, EDRD_EmpiWrapper.Patient.class);
 
-        if(String.isBlank(patient.dob) || String.isBlank(patient.gender) || patient.names[0].givenNames == null || patient.names[0].familyName == null) {
+        Integer nameIdx = findUsableNameIndex(patient);
+
+        if(String.isBlank(patient.dob) || String.isBlank(patient.gender) || nameIdx < 0) {
             patientOutputWrapper.firstName = null;
             patientOutputWrapper.lastName = null;
             patientOutputWrapper.dateOfBirth = null;
@@ -142,8 +144,8 @@ Date : 19/Dec/2024
             patientOutputWrapper.isPatientInEMPI = false;
             
         }else{
-            patientOutputWrapper.firstName = patient.names[0].givenNames[0];
-            patientOutputWrapper.lastName = patient.names[0].familyName;
+            patientOutputWrapper.firstName = patient.names[nameIdx].givenNames[0];
+            patientOutputWrapper.lastName = patient.names[nameIdx].familyName;
             patientOutputWrapper.dateOfBirth = Date.valueOf(patient.dob);
             patientOutputWrapper.deceased = patient.deceased;
             patientOutputWrapper.gender = patient.gender.equals('F') ? 'Female' : 'Male'; 
@@ -152,7 +154,37 @@ Date : 19/Dec/2024
             patientOutputWrapper.isPatientInEMPI = true;
         }
         return patientOutputWrapper;
-    } 
+    }
+/*---------------------------------------------------------------------
+Method Name : findUsableNameIndex
+Purpose : EMPI can send more than one name for a patient (Type L and Type C),
+          in any order. Given names are only filled in for the L name, so
+          using names[0] fails when the C name comes first.
+          Returns the index of the L name if it has a first and last name.
+          If not, returns the first other name that has both. Returns -1
+          if no name qualifies.
+Version : 1.0
+--------------------------------------------------------------------------*/
+    public Integer findUsableNameIndex(EDRD_EmpiWrapper.Patient patient) {
+        if (patient == null || patient.names == null || patient.names.isEmpty()) {
+            return -1;
+        }
+        Integer fallbackIdx = -1;
+        for (Integer i = 0; i < patient.names.size(); i++) {
+            EDRD_EmpiWrapper.PersonName n = patient.names[i];
+            if (n == null || String.isBlank(n.familyName)
+                || n.givenNames == null || n.givenNames.isEmpty() || String.isBlank(n.givenNames[0])) {
+                continue;
+            }
+            if (n.declared == true) {
+                return i;
+            }
+            if (fallbackIdx < 0) {
+                fallbackIdx = i;
+            }
+        }
+        return fallbackIdx;
+    }
 /*---------------------------------------------------------------------
 Method Name : createPatientInSF
 Purpose : Create Date in salesforce database.

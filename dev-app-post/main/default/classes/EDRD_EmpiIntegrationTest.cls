@@ -198,6 +198,56 @@ Devloper Name : Accenture.
 
         System.assertEquals(1, acrList.size(), 'One AccountContactRelation record should be created.');
         System.assertEquals(ESA_cls_constants.EDRD_PHYSICIAN, acrList[0].Roles, 'The Role should be EDRD_PHYSICIAN.');
-       
+
+    }
+/*---------------------------------------------------------------------
+Method Name : testGetOutputNameOrder
+Method Calling for : getOutput
+Purpose : EMPI can return the Type C and Type L name entries in any order.
+          The patient must be found and the L entry used in both cases.
+Version : 1.0
+--------------------------------------------------------------------------*/
+    @isTest
+    static void testGetOutputNameOrder() {
+        EDRD_EmpiWrapper.PersonName nameC = buildName(false, null);
+        EDRD_EmpiWrapper.PersonName nameL = buildName(true, new List<String>{'Testfirst'});
+
+        // C first, then L
+        EDRD_EmpiWrapper.OutputWrapper result = getOutput(new List<EDRD_EmpiWrapper.PersonName>{nameC, nameL});
+        System.assertEquals(true, result.isPatientFound, 'Patient should be found when C comes before L.');
+        System.assertEquals('Testfirst', result.firstName, 'First name should come from the L entry.');
+
+        // L first, then C
+        result = getOutput(new List<EDRD_EmpiWrapper.PersonName>{nameL, nameC});
+        System.assertEquals(true, result.isPatientFound, 'Patient should be found when L comes before C.');
+        System.assertEquals('Testfirst', result.firstName, 'First name should come from the L entry.');
+    }
+/*---------------------------------------------------------------------
+Method Name : testGetOutputNoUsableName
+Method Calling for : getOutput
+Purpose : Only a C entry without given names, or empty names, must return
+          not found without throwing an exception.
+Version : 1.0
+--------------------------------------------------------------------------*/
+    @isTest
+    static void testGetOutputNoUsableName() {
+        System.assertEquals(false, getOutput(new List<EDRD_EmpiWrapper.PersonName>{buildName(false, null)}).isPatientFound, 'Patient should not be found with only a C entry.');
+        System.assertEquals(false, getOutput(new List<EDRD_EmpiWrapper.PersonName>()).isPatientFound, 'Empty names should not be found.');
+    }
+
+    private static EDRD_EmpiWrapper.PersonName buildName(Boolean declared, List<String> given) {
+        EDRD_EmpiWrapper.PersonName name = new EDRD_EmpiWrapper.PersonName();
+        name.declared = declared;
+        name.givenNames = given;
+        name.familyName = 'Testlast';
+        return name;
+    }
+
+    private static EDRD_EmpiWrapper.OutputWrapper getOutput(List<EDRD_EmpiWrapper.PersonName> names) {
+        EDRD_EmpiWrapper.Patient patient = new EDRD_EmpiWrapper.Patient();
+        patient.names = names;
+        patient.dob = '1990-01-01';
+        patient.gender = 'F';
+        return new EDRD_EmpiIntegration().getOutput(JSON.serialize(patient));
     }
 }
